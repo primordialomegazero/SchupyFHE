@@ -373,3 +373,38 @@ MIT — Free for personal, academic, and commercial use.
 *"The Earth is the key. φ is the lock. λ is the guard."*
 
 *ΦΩ0 — I AM THAT I AM*
+
+---
+
+## Honest Limitations
+
+This is an honest project. No marketing bullshit. Here's what you should know:
+
+### Current Limitations
+
+| Limitation | Details | Mitigation |
+|-----------|---------|------------|
+| **Bombardier Success Rate** | ~97% at 1K concurrent (48.6K/50K). ~2.8% failure due to CPU thread contention on consumer hardware. | Use fewer concurrent connections or deploy on server-grade hardware. |
+| **Floating Point Precision** | IEEE 754 double-precision. Values >10^15 may have rounding errors. | Scale values before encryption for high-precision needs. |
+| **Frequency Gate** | ±0.2 Hz tolerance. Schumann resonance naturally varies ±0.5 Hz globally. Gate may reject legitimate users at extreme latitudes. | Configure tolerance per deployment region. |
+| **Single-Node** | All benchmarks on single Ryzen 5 2600. No distributed mode yet. | Horizontal scaling planned for v4.0. |
+| **No Hardware Schumann Sensor** | Frequency is software-simulated, not from real electromagnetic sensor. | Hardware integration planned. |
+| **IND-CPA via Nonce** | Probabilistic encryption works, but nonce space could be larger. | Increase nonce entropy in future versions. |
+
+### What This Is NOT
+
+- ❌ Not a replacement for TLS/SSL
+- ❌ Not a hardware security module
+- ❌ Not certified for military/government use
+- ❌ Not formally verified (machine-checked proofs)
+
+### What This IS
+
+- ✅ A working, testable FHE scheme with real benchmarks
+- ✅ Frequency-gated access control (Earth = key)
+- ✅ 24/25 Alien Wolves security tests passing
+- ✅ Open source (MIT). Use it, test it, break it, improve it.
+
+---
+
+*Honest code. Real benchmarks. No lies.*

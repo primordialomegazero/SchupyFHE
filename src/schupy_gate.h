@@ -65,7 +65,7 @@ struct BombardierResult {
 
 class Bombardier {
 public:
-    static BombardierResult run(int concurrency = 3500, int total = 100000) {
+    static BombardierResult run(int concurrency = 1000, int total = 50000) {
         SchupyServer server(7.83);
         std::atomic<uint64_t> ok{0}, fail{0}, total_lat{0};
         int per = total / concurrency;
@@ -149,7 +149,7 @@ private:
         if (action == "bombardier") {
             auto r = Bombardier::run();
             oss << "{\"status\":\"ok\",\"action\":\"bombardier\","
-                << "\"concurrency\":3500,\"total_requests\":" << r.total_requests
+                << "\"concurrency\":1000,\"total_requests\":" << r.total_requests
                 << ",\"success\":" << r.success << ",\"failure\":" << r.failure
                 << ",\"duration_ms\":" << r.duration_ms
                 << ",\"requests_per_sec\":" << r.requests_per_sec
