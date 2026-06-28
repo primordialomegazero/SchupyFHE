@@ -223,11 +223,11 @@ sequenceDiagram
 ```mermaid
 flowchart TD
     A[Encryption Request] --> B[7D Lyapunov CML<br/>Evolve 7 dimensions]
-    B --> C[φ-Contraction<br/>Stabilize toward attractor]
-    C --> D[Schumann Waveform<br/>4 harmonics @ 7.83 Hz]
-    D --> E[Triforce Key Derivation<br/>phi x schumann x entropy x cos(phase)]
+    B --> C[Phi-Contraction<br/>Stabilize toward attractor]
+    C --> D[Schumann Waveform<br/>4 harmonics at 7.83 Hz]
+    D --> E[Triforce Key Derivation<br/>phi x schumann x entropy x cos phase]
     E --> F[Chaotic Nonce nonce]
-    F --> G[Encrypt: m·φ + λ + nonce]
+    F --> G[Encrypt: m phi + lambda + nonce]
     
     B --> H[Lyapunov Entropy<br/>Track divergence]
     H --> I[IND-CPA Guarantee<br/>Exponential sensitivity]
