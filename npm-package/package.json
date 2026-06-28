@@ -1,0 +1,20 @@
+{
+  "name": "@primordialomegazero/schupy-fhe-client",
+  "version": "3.0.0",
+  "description": "SchupyFHE v3.0 Client — Frequency-Based Fully Homomorphic Encryption with Schumann Resonance",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": ["index.js", "index.d.ts", "README.md"],
+  "scripts": { "test": "node test.js" },
+  "keywords": [
+    "fhe", "fully-homomorphic-encryption", "schumann-resonance",
+    "frequency-based", "golden-ratio", "lyapunov", "triforce",
+    "earth-frequency", "7.83hz", "zero-knowledge"
+  ],
+  "author": "Dan Joseph M. Fernandez / Primordial Omega Zero",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/primordialomegazero/SchupyFHE.git"
+  }
+}
