@@ -147,8 +147,8 @@ Custom binary protocol with `SCHP` magic bytes (0x53434850). Frame format:
 │  │  Self-reference      Exponential          Earth       │   │
 │  │  φ = 1 + 1/φ         divergence         7.83 Hz      │   │
 │  │                                                       │   │
-│  │  Output: Chaotic Nonce ν                              │   │
-│  │  Encrypt: e = m·φ + λ + ν  ← IND-CPA SECURE          │   │
+│  │  Output: Chaotic Nonce nonce                              │   │
+│  │  Encrypt: e = m·φ + λ + nonce  ← IND-CPA SECURE          │   │
 │  └──────────────────────────────────────────────────────┘   │
 │                           │                                  │
 │                           │ Strip nonce                      │
@@ -198,7 +198,7 @@ sequenceDiagram
     
     Note over Alice: Phase 1: Encrypt with<br/>Triforce chaotic nonce
     Earth-->>Alice: Schumann waveform
-    Alice->>Alice: e = m·φ + λ + ν_chaos
+    Alice->>Alice: e = m·φ + λ + nonce_chaos
     Alice->>Server: PUT {key, encrypted_value}
     Server-->>Alice: {status: ok}
     
@@ -225,9 +225,9 @@ flowchart TD
     A[Encryption Request] --> B[7D Lyapunov CML<br/>Evolve 7 dimensions]
     B --> C[φ-Contraction<br/>Stabilize toward attractor]
     C --> D[Schumann Waveform<br/>4 harmonics @ 7.83 Hz]
-    D --> E[Triforce Key Derivation<br/>φ · schumann · e-λ·entropy · cos(phase)]
-    E --> F[Chaotic Nonce ν]
-    F --> G[Encrypt: m·φ + λ + ν]
+    D --> E[Triforce Key Derivation<br/>phi x schumann x entropy x cos(phase)]
+    E --> F[Chaotic Nonce nonce]
+    F --> G[Encrypt: m·φ + λ + nonce]
     
     B --> H[Lyapunov Entropy<br/>Track divergence]
     H --> I[IND-CPA Guarantee<br/>Exponential sensitivity]
