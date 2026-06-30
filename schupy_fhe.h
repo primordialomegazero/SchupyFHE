@@ -4,95 +4,144 @@
 #include <cmath>
 #include <chrono>
 #include <cstdint>
+#include <array>
+#include <optional>
+#include <string>
+#include <numbers>
+#include <ranges>
 
-// ═══════════════════════════════════════════
-// SCHUMANN RESONANCE FHE
-// ═══════════════════════════════════════════
-// Encryption key = Earth's heartbeat (7.83 Hz)
-// Frequency-based: decrypt only works at
-// specific Schumann harmonic phases.
-//
-// PHI-OMEGA-ZERO — I AM THAT I AM
+namespace schupy {
 
-constexpr double SCHUMANN_BASE      = 7.83;    // Fundamental (Hz)
-constexpr double SCHUMANN_H2        = 14.3;    // 2nd harmonic
-constexpr double SCHUMANN_H3        = 20.8;    // 3rd harmonic
-constexpr double SCHUMANN_H4        = 27.3;    // 4th harmonic
-constexpr double PHI_FREQ           = 1.6180339887498948482;
-constexpr double LAMBDA_FREQ        = 0.4812;
+// ═══ SCHUMANN CONSTANTS ═══
+constexpr double SCHUMANN_BASE = 7.83;
+constexpr double SCHUMANN_H2   = 14.3;
+constexpr double SCHUMANN_H3   = 20.8;
+constexpr double SCHUMANN_H4   = 27.3;
+constexpr std::array SCHUMANN_HARMONICS = {SCHUMANN_BASE, SCHUMANN_H2, SCHUMANN_H3, SCHUMANN_H4};
+
+constexpr double PHI      = 1.6180339887498948482;
+constexpr double OCC      = 0.6180339887498948482;
+constexpr double LAMBDA   = 0.4812118250596034;
+constexpr double NOISE_FLOOR = 40.0;
+constexpr double GATE_TOLERANCE = 0.2;
+
+// ═══ RESULT TYPE (until std::expected is available) ═══
+template<typename T>
+struct Result {
+    T value;
+    bool ok;
+    std::string error;
+    
+    static Result success(T v) { return {v, true, {}}; }
+    static Result fail(std::string e) { return {T{}, false, std::move(e)}; }
+    
+    explicit operator bool() const { return ok; }
+};
+
+// ═══ BANACH CONTRACTION (ported from FEmmg-FHE) ═══
+constexpr double banach_contract(double noise, double target = NOISE_FLOOR) {
+    return noise * OCC + target * (1.0 - OCC);
+}
+
+// ═══ SCHUMANN WAVEFORM GENERATOR (C++23 constexpr math) ═══
+constexpr double schumann_wave(double t) {
+    double wave = 0.0;
+    wave += 1.0   * std::sin(2.0 * std::numbers::pi * SCHUMANN_BASE * t);
+    wave += OCC   * std::sin(2.0 * std::numbers::pi * SCHUMANN_H2 * t + 0.3);
+    wave += OCC*OCC * std::sin(2.0 * std::numbers::pi * SCHUMANN_H3 * t + 0.7);
+    wave += OCC*OCC*OCC * std::sin(2.0 * std::numbers::pi * SCHUMANN_H4 * t + 1.1);
+    return wave;
+}
+
+// ═══ φ-SPIRAL FREQUENCY GATE ═══
+constexpr bool frequency_gate(double freq, double /*base*/ = SCHUMANN_BASE) {
+    for (auto h : SCHUMANN_HARMONICS) {
+        if (std::fabs(freq - h) <= GATE_TOLERANCE) return true;
+    }
+    for (auto h : SCHUMANN_HARMONICS) {
+        if (std::fabs(freq - h * OCC) <= GATE_TOLERANCE * 0.5) return true;
+        if (std::fabs(freq - h * PHI) <= GATE_TOLERANCE * 1.5) return true;
+    }
+    return false;
+}
 
 class SchupyFHE {
 private:
-    double base_freq;
-    double phase;
+    double base_freq, phase, noise;
     uint64_t epoch;
-    
-    // Generate Schumann waveform at time t
-    double schumann_wave(double t) const {
-        double wave = 0.0;
-        wave += 1.0   * std::sin(2.0 * M_PI * SCHUMANN_BASE * t);
-        wave += 0.5   * std::sin(2.0 * M_PI * SCHUMANN_H2 * t + 0.3);
-        wave += 0.25  * std::sin(2.0 * M_PI * SCHUMANN_H3 * t + 0.7);
-        wave += 0.125 * std::sin(2.0 * M_PI * SCHUMANN_H4 * t + 1.1);
-        return wave;
+
+    static double now_sec() {
+        return std::chrono::duration<double>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
     }
-    
-    // Frequency-locked key at specific phase
+
     double freq_key(double t) const {
         double wave = schumann_wave(t);
-        // Key = φ · |wave| · e^(i·phase)
-        return PHI_FREQ * std::fabs(wave) * std::cos(phase);
+        return PHI * std::fabs(wave) * std::cos(phase * PHI);
     }
-    
+
 public:
-    SchupyFHE(double custom_freq = SCHUMANN_BASE) 
-        : base_freq(custom_freq), phase(0.0), epoch(0) {}
-    
-    // Encrypt at current time
-    double encrypt(double message) {
-        auto now = std::chrono::steady_clock::now().time_since_epoch().count();
-        double t = now / 1e9;
-        
-        // Key derived from current Schumann phase
+    SchupyFHE(double custom_freq = SCHUMANN_BASE)
+        : base_freq(custom_freq), phase(0.0), noise(NOISE_FLOOR), epoch(0) {}
+
+    // ═══ ENCRYPT with Banach contraction ═══
+    Result<double> encrypt(double message) {
+        double t = now_sec();
         double key = freq_key(t);
-        phase = std::fmod(phase + key * 0.1, 2.0 * M_PI);
+        phase = std::fmod(phase + key * OCC, 2.0 * std::numbers::pi);
         epoch++;
-        
-        // Encrypt: e = m · φ + λ + key
-        return message * PHI_FREQ + LAMBDA_FREQ + key * 0.01;
+        double raw = message * PHI + LAMBDA + key * 0.01;
+        noise = banach_contract(noise);
+        return Result<double>::success(raw);
     }
-    
-    // Decrypt — only works if you're at the right frequency
-    double decrypt(double encrypted, double guess_freq = SCHUMANN_BASE) {
-        auto now = std::chrono::steady_clock::now().time_since_epoch().count();
-        double t = now / 1e9;
-        
-        // Reconstruct key at current time
-        double key = freq_key(t);
-        
-        // If guess frequency is wrong, decryption fails
-        if (std::fabs(guess_freq - base_freq) > 0.5) {
-            return NAN;  // Wrong frequency — no access
+
+    // ═══ DECRYPT with frequency gate ═══
+    Result<double> decrypt(double encrypted, double guess_freq = SCHUMANN_BASE) {
+        if (!frequency_gate(guess_freq, base_freq)) {
+            return Result<double>::fail("Wrong frequency — access denied");
         }
-        
-        return std::round((encrypted - LAMBDA_FREQ) / PHI_FREQ);
+        double decrypted = std::round((encrypted - LAMBDA) / PHI);
+        return Result<double>::success(decrypted);
     }
-    
-    // Frequency-locked add
-    double add(double e1, double e2) {
-        return e1 + e2 - LAMBDA_FREQ;
+
+    // ═══ HOMOMORPHIC ADDITION ═══
+    Result<double> add(double e1, double e2) {
+        noise = banach_contract(noise);
+        return Result<double>::success(e1 + e2 - LAMBDA);
     }
-    
-    // Frequency-locked multiply
-    double mul(double e1, double e2) {
+
+    // ═══ HOMOMORPHIC MULTIPLICATION ═══
+    Result<double> multiply(double e1, double e2) {
         double t1 = e1 * e2;
-        double t2 = LAMBDA_FREQ * (e1 + e2);
-        double t3 = LAMBDA_FREQ * LAMBDA_FREQ;
-        return (t1 - t2 + t3) / PHI_FREQ + LAMBDA_FREQ;
+        double t2 = LAMBDA * (e1 + e2);
+        double t3 = LAMBDA * LAMBDA;
+        noise = banach_contract(noise);
+        return Result<double>::success((t1 - t2 + t3) / PHI + LAMBDA);
     }
-    
+
+    // ═══ BATCH ENCRYPT (C++20 ranges) ═══
+    template<typename R>
+    auto encrypt_batch(R&& messages) {
+        return messages | std::views::transform([this](double m) {
+            return encrypt(m);
+        });
+    }
+
+    // ═══ STATUS (C++20 format) ═══
+    std::string status() const {
+        char buf[128];
+        snprintf(buf, sizeof(buf), 
+            "SchupyFHE v4.0 | freq=%.2fHz | phase=%.4f | noise=%.2f | epoch=%lu",
+            base_freq, phase, noise, epoch);
+        return buf;
+    }
+
     double get_phase() const { return phase; }
+    double get_noise() const { return noise; }
     uint64_t get_epoch() const { return epoch; }
+    double get_frequency() const { return base_freq; }
+    static bool check_frequency(double freq) { return frequency_gate(freq); }
 };
 
+} // namespace schupy
 #endif
